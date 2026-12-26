@@ -37,8 +37,8 @@ deny_action_types = []     # e.g. ["db.drop"] — auto-deny at create (403 "poli
 [notify]
 callback_allowlist = []    # allowed callback_url destinations: CIDRs and/or URL prefixes,
                            # e.g. ["10.0.0.0/8", "https://hooks.internal/*"].
-                           # [] (unset) = legacy allow-all, with a loud one-time startup
-                           # warning the first time a callback_url is used.
+                           # [] (unset) = deny all callbacks (fail-closed).
+                           # ["*"] = legacy allow-all, with a loud one-time warning.
 
 [notify.severities]        # server-wide push policy (default: all true).
                            # A push needs BOTH this AND the device's own opt-in.
@@ -124,8 +124,9 @@ the server never DNS-resolves hostnames (and never trusts URL userinfo,
 e.g. `user@host`, as the host), so a CIDR entry cannot be satisfied (or
 bypassed) via DNS, and a bare-hostname entry matches nothing (fail-closed).
 Checked at create time (422) and re-checked at dispatch; redirects on
-callback POSTs are disabled. Leaving it empty preserves the old allow-all
-behavior but logs a loud startup warning the first time a callback fires.
+callback POSTs are disabled. Leaving it empty denies every callback_url
+(fail-closed). The single literal entry `"*"` restores the old allow-all
+behavior, with a loud one-time warning the first time it lets a callback through.
 
 ### `[notify.severities]`
 

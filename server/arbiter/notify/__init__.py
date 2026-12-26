@@ -125,7 +125,8 @@ def _authority_matches(entry_authority: str, host: str, port: int | None) -> boo
 def callback_allowed(allowlist: list[str], url: str) -> bool:
     """Check a callback_url against [notify] callback_allowlist.
 
-    Empty allowlist = legacy allow-all (the dispatcher logs a one-time warning).
+    Empty allowlist = deny every callback (fail-closed). The single entry "*"
+    restores the legacy allow-all behaviour and logs a one-time warning.
 
     Entries containing "://" are scheme+host+path patterns
     ("https://hooks.example.com/*"). Scheme and host are matched as LITERAL
@@ -142,7 +143,7 @@ def callback_allowed(allowlist: list[str], url: str) -> bool:
     bypassed via DNS.
     """
     if not allowlist:
-        return True
+        return False
     try:
         parsed = urlparse(url)
         host = parsed.hostname or ""
@@ -150,6 +151,8 @@ def callback_allowed(allowlist: list[str], url: str) -> bool:
     except ValueError:
         return False
     for entry in allowlist:
+        if entry.strip() == "*":
+            return True
         if "://" in entry:
             entry_scheme, entry_authority, path_glob = _split_pattern_entry(entry)
             if parsed.scheme.lower() != entry_scheme:
@@ -222,11 +225,12 @@ class Dispatcher:
                 except Exception as audit_exc:
                     log.warning("audit write for blocked callback failed: %s", audit_exc)
                 return
-            if not self.cfg.callback_allowlist and not self._warned_open_callbacks:
+            if (any(e.strip() == "*" for e in self.cfg.callback_allowlist)
+                    and not self._warned_open_callbacks):
                 self._warned_open_callbacks = True
-                log.warning("callback_url in use with no [notify] callback_allowlist "
-                            "configured — all destinations allowed (legacy); set "
-                            "callback_allowlist to restrict")
+                log.warning("callback_url in use with wildcard allowlist \"*\" — "
+                            "all destinations allowed (legacy); replace with "
+                            "explicit callback_allowlist entries to restrict")
             await self._guard("callback", req["id"],
                               self._deliver_checked(req["callback_url"], event, req))
 

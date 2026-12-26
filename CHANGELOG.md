@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Security
+
+- **`callback_url` fails closed when `[notify] callback_allowlist` is empty.** Previously an
+  unset allowlist left the decision webhook open to any destination (legacy allow-all, with only
+  a one-time warning). It now denies every callback at create time (422) and again at dispatch
+  (blocked + `notify_failed` audit row). The single literal entry `"*"` restores the old
+  allow-all behavior and keeps the loud one-time warning. Set explicit CIDR / URL-pattern
+  entries to allow callbacks.
+
 ### Added
 
 - **Scoped grants — the operator answers once, not seven times.** Approving a request may now

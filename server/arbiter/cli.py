@@ -53,7 +53,8 @@ deny_action_types = []      # e.g. ["db.drop"]
 # once auth.step_up_totp_secret above is provisioned.
 
 [notify]                    # restrict per-request callback_url destinations
-callback_allowlist = []     # e.g. ["10.0.0.0/8", "https://hooks.example.com/*"]; [] = allow all (legacy)
+callback_allowlist = []     # e.g. ["10.0.0.0/8", "https://hooks.example.com/*"]; [] = deny all
+                            # callbacks (fail-closed); ["*"] = legacy allow-all (warns once)
                             # entries must be scheme://host[:port]/path URL patterns or CIDR strings
                             # — bare hostnames match nothing (fail-closed). For URL patterns, scheme
                             # and host are literal (a leading "*." on the host matches subdomains

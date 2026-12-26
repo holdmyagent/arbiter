@@ -43,8 +43,13 @@ def _client(cfg, tmp_path):
 
 # ── callback_allowed unit ────────────────────────────────────────────────────
 
-def test_empty_allowlist_allows_everything():
-    assert callback_allowed([], "http://anything.example/x")
+def test_empty_allowlist_denies_everything():
+    assert not callback_allowed([], "http://anything.example/x")
+
+
+def test_star_entry_allows_any_destination_legacy():
+    assert callback_allowed(["*"], "http://anything.example/x")
+    assert callback_allowed([" * "], "https://anything.example/y")
 
 
 def test_cidr_entry_matches_ip_literal_hosts_only():
@@ -145,6 +150,15 @@ def test_create_rejects_disallowed_callback(cfg, tmp_path):
 
 # ── dispatch-time enforcement ────────────────────────────────────────────────
 
+def test_create_rejects_callback_when_allowlist_empty(cfg, tmp_path):
+    cfg.callback_allowlist = []
+    client = _client(cfg, tmp_path)
+    r = client.post("/v1/requests", headers=AGENT,
+                    json={"title": "t", "callback_url": "http://127.0.0.1:1/cb"})
+    assert r.status_code == 422
+    assert r.json()["detail"] == "callback_url not in allowlist"
+
+
 def _decided_request(db, url):
     req = db.create_request(RequestCreate(title="t", callback_url=url))
     return db.set_decision(req["id"], "approve", "tester")
@@ -171,7 +185,7 @@ def test_legacy_open_callback_warns_once_and_delivers(cfg, caplog):
     def handler(request):
         calls.append(str(request.url))
         return httpx.Response(200)
-    cfg.callback_allowlist = []
+    cfg.callback_allowlist = ["*"]
     db = Database(":memory:")
     disp = Dispatcher(cfg, db, sender=FakeSender(),
                       transport=httpx.MockTransport(handler))
@@ -181,6 +195,22 @@ def test_legacy_open_callback_warns_once_and_delivers(cfg, caplog):
     warnings = [r for r in caplog.records if "callback_allowlist" in r.getMessage()]
     assert len(warnings) == 1          # one-time warning
     assert len(calls) == 2             # legacy behavior: still delivered
+
+
+def test_dispatch_blocks_callback_when_allowlist_empty(cfg):
+    calls = []
+    def handler(request):
+        calls.append(str(request.url))
+        return httpx.Response(200)
+    cfg.callback_allowlist = []
+    db = Database(":memory:")
+    disp = Dispatcher(cfg, db, sender=FakeSender(),
+                      transport=httpx.MockTransport(handler))
+    req = _decided_request(db, "http://192.168.1.5/cb")
+    asyncio.run(disp.request_decided(req))
+    assert calls == []
+    rows = [a for a in db.get_audit(req["id"]) if a["event"] == "notify_failed"]
+    assert rows and "allowlist" in rows[0]["detail"]
 
 
 def test_callback_redirects_not_followed():
