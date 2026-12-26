@@ -45,6 +45,7 @@ def cfg(tmp_path):
     c.auth.admin_password = "test-admin"
     c.auth.session_secret = "test-secret"
     c.server.db_path = str(tmp_path / "t.sqlite3")
+    c.callback_allowlist = ["*"]   # tests opt into the legacy wildcard allowlist; default is fail-closed
     return c
 
 

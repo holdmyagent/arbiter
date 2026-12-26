@@ -88,6 +88,7 @@ def test_dispatcher_decided_hits_callback_url(tmp_path, db):
     c = _cfg(tmp_path)
     c.webhook.url = "http://hook.local/global"
     c.webhook.secret = "s"
+    c.callback_allowlist = ["*"]        # explicit legacy wildcard
     req = dict(REQ)
     req["callback_url"] = "http://agent.local/cb"
     req["status"] = "approved"

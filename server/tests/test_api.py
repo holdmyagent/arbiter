@@ -211,7 +211,8 @@ def test_notify_policy_returns_config(client, app_headers, cfg):
     assert r.json() == {"low": True, "medium": False, "high": True, "critical": True}
 
 
-def test_target_and_callback_roundtrip(client):
+def test_target_and_callback_roundtrip(client, cfg):
+    cfg.callback_allowlist = ["*"]          # explicit legacy wildcard
     r = client.post("/v1/requests", headers={"Authorization": "Bearer test-agent"},
                     json={"title": "Deploy", "target": "prod-cluster",
                           "callback_url": "http://127.0.0.1:1/cb"})

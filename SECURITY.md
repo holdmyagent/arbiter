@@ -48,9 +48,10 @@ codebase — read them before you deploy.
   An agent-token holder can direct decision webhooks to URLs via
   `callback_url`. As of 0.4.0, `[notify] callback_allowlist` restricts the
   destinations (checked at create time and again at dispatch; redirects
-  disabled). An empty allowlist preserves the legacy allow-all behavior and
-  logs a loud startup warning the first time a callback is used — set the
-  allowlist on any network you do not fully trust.
+  disabled). An empty allowlist now denies every callback (fail-closed); the
+  single literal entry `"*"` restores the legacy allow-all behavior and logs a
+  loud one-time warning the first time a callback is used — prefer explicit
+  entries.
 - **The dashboard session, not just the tokens, grants full authority.** An
   admin dashboard session can read both legacy tokens on the Settings page —
   an admin session transitively grants full agent and decision capability.

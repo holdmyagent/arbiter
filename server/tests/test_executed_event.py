@@ -73,8 +73,9 @@ def test_exec_report_publishes_request_executed_on_hub(client, agent_headers, ap
         assert evt["request"]["exec_kind"] == "command"
 
 
-def test_exec_report_does_not_refire_decided_callback(client, agent_headers, app_headers,
+def test_exec_report_does_not_refire_decided_callback(client, cfg, agent_headers, app_headers,
                                                        monkeypatch):
+    cfg.callback_allowlist = ["*"]          # explicit legacy wildcard
     calls = []
 
     def handler(request):
